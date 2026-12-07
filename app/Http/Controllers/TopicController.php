@@ -42,7 +42,16 @@ class TopicController extends Controller
             ['completed_at' => now(), 'last_read_at' => now()],
         );
 
-        return redirect()->route('topics.show', $topic)->with('status', 'Topik ditandai selesai.');
+        $next = $topic->module->topics()->where('is_published', true)->where('sort_order', '>', $topic->sort_order)->orderBy('sort_order')->first();
+        if ($next) {
+            return redirect()->route('topics.show', $next);
+        }
+
+        $quiz = $topic->module->quizzes()->where('is_published', true)->first();
+
+        return $quiz
+            ? redirect()->route('quizzes.show', $quiz)
+            : redirect()->route('topics.show', $topic)->with('status', 'Topik ditandai selesai.');
     }
 
     public function annotate(Request $request, Topic $topic): RedirectResponse

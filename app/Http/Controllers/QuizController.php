@@ -22,7 +22,7 @@ class QuizController extends Controller
     public function submit(Request $request, Quiz $quiz, BadgeEvaluator $badges): View
     {
         abort_unless($quiz->is_published && $quiz->module()->where('is_published', true)->whereHas('course', fn ($query) => $query->where('is_published', true))->exists(), 404);
-        $quiz->load('questions.options');
+        $quiz->load(['module.course.modules.topics', 'questions.options']);
         $answers = $request->validate(['answers' => ['required', 'array']])['answers'];
         $questionIds = $quiz->questions->pluck('id')->map(fn ($id) => (string) $id)->all();
         abort_unless(count($answers) === count($questionIds) && ! array_diff($questionIds, array_map('strval', array_keys($answers))), 422, 'Semua soal wajib dijawab.');
@@ -69,7 +69,12 @@ class QuizController extends Controller
         });
 
         $badges->evaluate(auth()->user());
+        $nextModule = $quiz->module->course->modules
+            ->where('is_published', true)
+            ->where('sort_order', '>', $quiz->module->sort_order)
+            ->sortBy('sort_order')
+            ->first();
 
-        return view('quizzes.result', compact('quiz', 'attempt'));
+        return view('quizzes.result', compact('quiz', 'attempt', 'nextModule'));
     }
 }

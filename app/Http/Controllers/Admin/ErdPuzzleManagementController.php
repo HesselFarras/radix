@@ -47,6 +47,9 @@ class ErdPuzzleManagementController extends Controller
         abort_unless($component->erd_puzzle_id === $puzzle->id, 404);
         $data = $request->validate(['type' => ['required', 'in:entity,attribute'], 'name' => ['required', 'string', 'max:255'], 'definition_json' => ['nullable', 'json'], 'sort_order' => ['required', 'integer', 'min:1']]);
         try { $data['definition_json'] = $data['definition_json'] ? json_decode($data['definition_json'], true, 512, JSON_THROW_ON_ERROR) : null; } catch (\JsonException) { return back()->withErrors(['definition_json' => 'Definition JSON tidak valid.'])->withInput(); }
+        if ($data['type'] !== 'entity' && $puzzle->relations()->get()->contains(fn (ErdRelation $relation): bool => in_array($component->id, [data_get($relation->definition_json, 'from'), data_get($relation->definition_json, 'to')], true))) {
+            return back()->withErrors(['type' => 'Komponen yang dipakai relasi harus tetap bertipe entity.'])->withInput();
+        }
         $component->update($data);
 
         return back()->with('status', 'Komponen ERD diperbarui.');
@@ -56,8 +59,9 @@ class ErdPuzzleManagementController extends Controller
     {
         abort_unless($relation->erd_puzzle_id === $puzzle->id, 404);
         $data = $request->validate(['name' => ['required', 'string', 'max:255'], 'definition_json' => ['required', 'json']]);
-        try { $data['definition_json'] = $data['definition_json'] ? json_decode($data['definition_json'], true, 512, JSON_THROW_ON_ERROR) : null; } catch (\JsonException) { return back()->withErrors(['definition_json' => 'Definition JSON tidak valid.'])->withInput(); }
-        $relation->update($data);
+        try { $definition = json_decode($data['definition_json'], true, 512, JSON_THROW_ON_ERROR); } catch (\JsonException) { return back()->withErrors(['definition_json' => 'Definition JSON tidak valid.'])->withInput(); }
+        abort_unless(isset($definition['from'], $definition['to'], $definition['cardinality']) && $puzzle->components()->whereIn('id', [$definition['from'], $definition['to']])->count() === 2 && in_array($definition['cardinality'], ['1:1', '1:N', 'N:1', 'N:M'], true), 422, 'Definition relasi harus memiliki endpoint dan cardinality valid.');
+        $relation->update(['name' => $data['name'], 'definition_json' => $definition]);
 
         return back()->with('status', 'Relasi ERD diperbarui.');
     }
