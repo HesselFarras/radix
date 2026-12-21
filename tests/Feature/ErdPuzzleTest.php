@@ -23,7 +23,7 @@ class ErdPuzzleTest extends TestCase
         $component = ErdComponent::create(['erd_puzzle_id' => $puzzle->id, 'type' => 'entity', 'name' => 'Buku', 'sort_order' => 1]);
 
         $this->actingAs($user)->get(route('erd-puzzle.index'))->assertOk()->assertSee($puzzle->title);
-        $this->actingAs($user)->get(route('erd-puzzle.show', $puzzle))->assertOk()->assertSee('Canvas ERD')->assertSee('Tempatkan ke slot terpilih');
+        $this->actingAs($user)->get(route('erd-puzzle.show', $puzzle))->assertOk()->assertSee('Canvas ERD')->assertSee('Tempatkan ke slot terpilih')->assertSee('1. Pilih entity')->assertSee('2. Pilih relasi dan kardinalitas');
         $this->actingAs($user)->post(route('erd-puzzle.attempts.store', $puzzle), ['components' => [$component->id]])->assertRedirect();
         $this->assertDatabaseHas('erd_attempts', ['user_id' => $user->id, 'erd_puzzle_id' => $puzzle->id, 'score' => 100, 'passed' => true, 'xp_earned' => 25]);
         $this->assertDatabaseHas('xp_transactions', ['user_id' => $user->id, 'source_type' => 'erd_puzzle', 'amount' => 25]);

@@ -87,16 +87,19 @@ Generate application key:
 php artisan key:generate
 ```
 
-Atur koneksi database di `.env`:
+Atur koneksi database di `.env`. Untuk Supabase, gunakan PostgreSQL connection string dari Dashboard → Project Settings → Database → Connection string. Pilih session pooler (port 5432) untuk migration/deployment; simpan password hanya di secret manager atau `.env` lokal yang tidak di-commit.
 
 ```env
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=radix
-DB_USERNAME=root
-DB_PASSWORD=
+DB_CONNECTION=pgsql
+DB_HOST=your-project.pooler.supabase.com
+DB_PORT=5432
+DB_DATABASE=postgres
+DB_USERNAME=postgres.your-project-ref
+DB_PASSWORD=your-database-password
+DB_SSLMODE=require
 ```
+
+Lalu jalankan migration. Untuk project Supabase baru tanpa data, seed hanya data demo development; jangan seed akun/password demo ke production.
 
 Buat database `radix`, lalu jalankan migration dan seed:
 

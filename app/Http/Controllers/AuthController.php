@@ -29,7 +29,11 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended($request->user()->onboarding_completed_at ? route('dashboard') : route('onboarding.show'));
+        $user = $request->user();
+
+        return redirect()->intended($user->role === 'admin'
+            ? route('admin.dashboard')
+            : ($user->onboarding_completed_at ? route('dashboard') : route('onboarding.show')));
     }
 
     public function showRegister(): View

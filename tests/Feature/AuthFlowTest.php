@@ -31,7 +31,7 @@ class AuthFlowTest extends TestCase
         $admin = User::factory()->create(['email' => 'admin@example.com', 'role' => 'admin', 'is_active' => true, 'onboarding_completed_at' => now()]);
 
         $this->post('/login', ['email' => $admin->email, 'password' => 'password'])
-            ->assertRedirect('/dashboard');
+            ->assertRedirect('/admin');
         $this->assertAuthenticatedAs($admin);
         $this->get('/admin')->assertOk();
     }
