@@ -70,6 +70,12 @@ class DatabaseSeeder extends Seeder
             ['title' => 'Normalisasi Database', 'slug' => 'normalisasi-database', 'description' => 'Mengurangi redundansi serta mencegah anomali data.', 'estimated_minutes' => 40, 'topics' => ['Redundansi dan Anomali', 'Normalisasi 1NF dan 2NF', 'Normalisasi 3NF']],
             ['title' => 'Transformasi ERD ke Tabel', 'slug' => 'transformasi-erd', 'description' => 'Mengubah rancangan ERD menjadi tabel relasional dan foreign key.', 'estimated_minutes' => 40, 'topics' => ['Aturan Transformasi', 'Primary dan Foreign Key', 'Implementasi Skema']],
             ['title' => 'Keamanan Database', 'slug' => 'keamanan-database', 'description' => 'Hak akses, pengguna, dan perlindungan database.', 'estimated_minutes' => 35, 'topics' => ['Pengguna Database', 'Hak Akses', 'Keamanan dan Backup']],
+            ['title' => 'Pertemuan 11: Relasi dan Integritas', 'slug' => 'relasi-integritas', 'description' => 'Latihan relasi tabel, referential integrity, dan constraint.', 'estimated_minutes' => 45, 'topics' => ['Relasi One-to-One dan One-to-Many', 'Referential Integrity']],
+            ['title' => 'Pertemuan 12: Subquery dan View', 'slug' => 'subquery-view', 'description' => 'Menyusun query bertingkat dan menyimpan query sebagai view.', 'estimated_minutes' => 45, 'topics' => ['Subquery', 'View Database']],
+            ['title' => 'Pertemuan 13: Stored Program', 'slug' => 'stored-program', 'description' => 'Pengenalan stored procedure, function, dan trigger.', 'estimated_minutes' => 45, 'topics' => ['Stored Procedure dan Function', 'Trigger Database']],
+            ['title' => 'Pertemuan 14: Transaksi dan Concurrency', 'slug' => 'transaksi-concurrency', 'description' => 'ACID, isolation level, dan pengendalian akses bersamaan.', 'estimated_minutes' => 45, 'topics' => ['ACID dan Isolation Level', 'Concurrency Control']],
+            ['title' => 'Pertemuan 15: Optimasi dan Backup', 'slug' => 'optimasi-backup', 'description' => 'Indeks, query plan, backup, dan pemulihan database.', 'estimated_minutes' => 45, 'topics' => ['Indeks dan Optimasi Query', 'Backup dan Recovery']],
+            ['title' => 'Pertemuan 16: Proyek Integrasi Database', 'slug' => 'proyek-integrasi', 'description' => 'Rancang skema, implementasikan SQL, dan uji database studi kasus.', 'estimated_minutes' => 60, 'topics' => ['Rancangan Akhir', 'Implementasi dan Evaluasi']],
         ];
 
         foreach ($moduleData as $index => $data) {
@@ -272,6 +278,42 @@ class DatabaseSeeder extends Seeder
                 );
                 foreach ($options as $optionIndex => $optionText) {
                     QuestionOption::updateOrCreate(['question_id' => $question->id, 'sort_order' => $optionIndex + 1], ['option_text' => $optionText, 'is_correct' => $optionIndex === 0]);
+                }
+            }
+        }
+
+        foreach ([
+            ['slug' => 'normalisasi-database', 'title' => 'Midterm Test: Basis Data', 'questions' => [
+                ['Apa syarat utama First Normal Form (1NF)?', 'Setiap sel berisi satu nilai dan tidak ada grup berulang.', ['Setiap sel berisi satu nilai dan tidak ada grup berulang.', 'Semua tabel wajib punya dua primary key.', 'Semua kolom harus berupa angka.']],
+                ['Apa fungsi foreign key?', 'Menjaga hubungan record dengan tabel yang dirujuk.', ['Menjaga hubungan record dengan tabel yang dirujuk.', 'Mengurutkan seluruh data otomatis.', 'Mengganti fungsi CHECK.']],
+                ['Klausa SQL untuk mengelompokkan baris sebelum agregasi?', 'GROUP BY membentuk kelompok untuk fungsi agregat.', ['GROUP BY', 'ORDER BY', 'DISTINCT']],
+                ['INNER JOIN mengembalikan baris apa?', 'Baris yang cocok pada kedua tabel.', ['Baris yang cocok pada kedua tabel.', 'Semua baris tabel kiri tanpa syarat.', 'Hanya baris dengan NULL.']],
+                ['Apa tujuan normalisasi?', 'Mengurangi redundansi dan anomali data.', ['Mengurangi redundansi dan anomali data.', 'Menghapus semua relasi.', 'Memperbesar duplikasi data.']],
+            ]],
+            ['slug' => 'proyek-integrasi', 'title' => 'Final Test: Basis Data', 'questions' => [
+                ['Apa sifat ACID yang menjamin transaksi selesai seluruhnya atau batal seluruhnya?', 'Atomicity menjamin transaksi all-or-nothing.', ['Atomicity', 'Availability', 'Indexing']],
+                ['Perintah untuk mencabut privilege user?', 'REVOKE mencabut hak akses.', ['REVOKE', 'GRANT', 'COMMIT']],
+                ['Apa kegunaan index?', 'Mempercepat pencarian dengan biaya penyimpanan dan penulisan tambahan.', ['Mempercepat pencarian dengan biaya penyimpanan dan penulisan tambahan.', 'Menjamin semua nilai unik tanpa constraint.', 'Menggantikan backup.']],
+                ['Apa kegunaan trigger?', 'Menjalankan aksi otomatis saat event tabel terjadi.', ['Menjalankan aksi otomatis saat event tabel terjadi.', 'Membuat user login.', 'Mengurutkan hasil SELECT.']],
+                ['Apa strategi dasar pemulihan data?', 'Backup terjadwal dan uji restore.', ['Backup terjadwal dan uji restore.', 'Menyimpan password di tabel publik.', 'Menghapus log transaksi.']],
+                ['LEFT JOIN mempertahankan baris dari tabel mana?', 'Semua baris dari tabel kiri.', ['Semua baris dari tabel kiri.', 'Hanya semua baris tabel kanan.', 'Hanya baris tanpa pasangan.']],
+            ]],
+        ] as $assessment) {
+            $assessmentModule = $course->modules->firstWhere('slug', $assessment['slug']);
+            $quiz = Quiz::updateOrCreate(
+                ['module_id' => $assessmentModule->id, 'title' => $assessment['title']],
+                ['passing_score' => 70, 'max_xp' => 150, 'is_published' => true],
+            );
+            foreach ($assessment['questions'] as $index => [$prompt, $explanation, $options]) {
+                $question = Question::updateOrCreate(
+                    ['quiz_id' => $quiz->id, 'sort_order' => $index + 1],
+                    ['type' => 'multiple_choice', 'question' => $prompt, 'explanation' => $explanation, 'points' => 1],
+                );
+                foreach ($options as $optionIndex => $optionText) {
+                    QuestionOption::updateOrCreate(
+                        ['question_id' => $question->id, 'sort_order' => $optionIndex + 1],
+                        ['option_text' => $optionText, 'is_correct' => $optionIndex === 0],
+                    );
                 }
             }
         }
