@@ -12,6 +12,11 @@ class AuthFlowTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_home_redirects_to_login_page(): void
+    {
+        $this->get('/')->assertRedirect('/login');
+    }
+
     public function test_student_can_register_and_reach_dashboard(): void
     {
         $response = $this->post('/register', [

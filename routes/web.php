@@ -22,7 +22,7 @@ use App\Http\Controllers\TopicController;
 use App\Http\Controllers\UnderstandingController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome')->name('home');
+Route::redirect('/', '/login')->name('home');
 Route::get('/manifest.webmanifest', function () {
     abort_unless(is_file(public_path('manifest.webmanifest')), 404);
 
