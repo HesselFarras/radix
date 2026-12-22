@@ -47,6 +47,7 @@ class GoogleAuthController extends Controller
                 $user->nim = null;
                 $user->role = 'student';
                 $user->password = Str::random(64);
+                $user->is_active = true;
             }
 
             $user->google_id = $googleUser->getId();
