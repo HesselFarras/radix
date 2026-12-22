@@ -24,6 +24,7 @@ use Illuminate\Notifications\Notifiable;
     'is_active',
     'is_leaderboard_visible',
     'onboarding_completed_at',
+    'google_id',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
