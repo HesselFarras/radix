@@ -6,8 +6,8 @@
     <title>Reset Kata Sandi | Radix</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-slate-100 p-6 text-slate-900">
-    <main class="mx-auto mt-12 max-w-md rounded-2xl bg-white p-8 shadow">
+<body class="min-h-screen bg-slate-100 p-4 text-slate-900 sm:p-6">
+    <main class="mx-auto mt-6 max-w-md rounded-2xl bg-white p-5 shadow sm:mt-12 sm:p-8">
         <p class="text-sm font-semibold uppercase tracking-widest text-teal-600">Radix</p>
         <h1 class="mt-3 text-3xl font-bold">Buat Kata Sandi Baru</h1>
         @if ($errors->any())<div class="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">{{ $errors->first() }}</div>@endif
