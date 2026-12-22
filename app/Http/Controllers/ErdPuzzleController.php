@@ -38,8 +38,8 @@ class ErdPuzzleController extends Controller
 
         $expected = [(int) $expectedFrom, (int) $expectedTo];
         $submitted = [(int) $submittedFrom, (int) $submittedTo];
-        sort($expected);
-        sort($submitted);
+        sort($expected, SORT_NUMERIC);
+        sort($submitted, SORT_NUMERIC);
 
         return $submitted === $expected;
     }
@@ -66,26 +66,30 @@ class ErdPuzzleController extends Controller
         $expectedRelations = $puzzle->relations->pluck('id')->sort()->values()->all();
         $selectedRelations = collect($data['relations'] ?? [])->map(fn ($id) => (int) $id)->sort()->values()->all();
         $submittedEndpoints = $data['relation_endpoints'] ?? [];
-        $relationFeedback = $puzzle->relations->mapWithKeys(fn ($relation) => [$relation->id => [
-            'name' => $relation->name,
-            'expected_from' => $puzzle->components->firstWhere('id', data_get($relation->definition_json, 'from'))?->name,
-            'expected_to' => $puzzle->components->firstWhere('id', data_get($relation->definition_json, 'to'))?->name,
-            'selected_from' => $puzzle->components->firstWhere('id', data_get($submittedEndpoints, $relation->id.'.from'))?->name,
-            'selected_to' => $puzzle->components->firstWhere('id', data_get($submittedEndpoints, $relation->id.'.to'))?->name,
-            'cardinality' => data_get($relation->definition_json, 'cardinality', '1:N'),
-            'selected' => in_array($relation->id, $selectedRelations, true),
-            'endpoints_correct' => $this->sameEndpoints(
-                data_get($relation->definition_json, 'from'),
-                data_get($relation->definition_json, 'to'),
-                data_get($submittedEndpoints, $relation->id.'.from'),
-                data_get($submittedEndpoints, $relation->id.'.to'),
-            ),
-        ]]);
+        $componentNames = $puzzle->components->mapWithKeys(fn ($component) => [(int) $component->id => $component->name]);
+        $relationFeedback = $puzzle->relations->mapWithKeys(function ($relation) use ($componentNames, $submittedEndpoints, $selectedRelations): array {
+            $relationId = (string) $relation->id;
+            $expectedFrom = data_get($relation->definition_json, 'from');
+            $expectedTo = data_get($relation->definition_json, 'to');
+            $submittedFrom = data_get($submittedEndpoints, $relationId.'.from');
+            $submittedTo = data_get($submittedEndpoints, $relationId.'.to');
+
+            return [$relation->id => [
+                'name' => $relation->name,
+                'expected_from' => $componentNames->get((int) $expectedFrom),
+                'expected_to' => $componentNames->get((int) $expectedTo),
+                'selected_from' => $componentNames->get((int) $submittedFrom),
+                'selected_to' => $componentNames->get((int) $submittedTo),
+                'cardinality' => data_get($relation->definition_json, 'cardinality', '1:N'),
+                'selected' => in_array((int) $relation->id, $selectedRelations, true),
+                'endpoints_correct' => $this->sameEndpoints($expectedFrom, $expectedTo, $submittedFrom, $submittedTo),
+            ]];
+        });
         $componentScore = $expectedComponents ? count(array_intersect($expectedComponents, $selectedComponents)) / count($expectedComponents) : 0;
         $componentFeedback = $puzzle->components->map(fn ($component) => ['name' => $component->name, 'selected' => in_array($component->id, $selectedComponents, true)])->values()->all();
         $componentPenalty = max(0, count($selectedComponents) - count($expectedComponents));
         $submittedCardinalities = $data['relation_cardinality'] ?? [];
-        $cardinalityCorrect = $puzzle->relations->filter(fn ($relation) => ($submittedCardinalities[$relation->id] ?? null) === data_get($relation->definition_json, 'cardinality'))->count();
+        $cardinalityCorrect = $puzzle->relations->filter(fn ($relation) => ($submittedCardinalities[(string) $relation->id] ?? null) === data_get($relation->definition_json, 'cardinality', '1:N'))->count();
         $endpointsCorrect = $puzzle->relations->filter(fn ($relation): bool => $this->sameEndpoints(
             data_get($relation->definition_json, 'from'),
             data_get($relation->definition_json, 'to'),
@@ -105,7 +109,7 @@ class ErdPuzzleController extends Controller
             'relations_total' => count($expectedRelations),
             'cardinality_correct' => $cardinalityCorrect,
             'endpoints_correct' => $endpointsCorrect,
-            'relations' => $relationFeedback->map(fn ($item, $id) => [...$item, 'cardinality_selected' => $submittedCardinalities[$id] ?? null, 'cardinality_correct' => ($submittedCardinalities[$id] ?? null) === $item['cardinality']])->values()->all(),
+            'relations' => $relationFeedback->map(fn ($item, $id) => [...$item, 'cardinality_selected' => $submittedCardinalities[(string) $id] ?? null, 'cardinality_correct' => ($submittedCardinalities[(string) $id] ?? null) === $item['cardinality']])->values()->all(),
         ];
         $attempt = DB::transaction(function () use ($puzzle, $data, $score, $passed, $xp, $feedback) {
             $number = ErdAttempt::where('user_id', auth()->id())->where('erd_puzzle_id', $puzzle->id)->count() + 1;

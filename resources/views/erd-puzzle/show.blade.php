@@ -266,7 +266,7 @@
                     if (event.pointerType === 'mouse' && event.button !== 0) return;
                     if (event.target.closest('button')) return;
                     event.preventDefault();
-                    const activeRelation = relationInputs.find((relation) => relation.checked);
+                    const activeRelation = relationInputs.find((relation) => relation.checked && !links.has(relation.value));
                     if (activeRelation) {
                         linking = { id: activeRelation.value, from: input.value, pointerId: event.pointerId };
                         status.textContent = `Tarik garis dari ${input.dataset.entityName} ke entity tujuan.`;
@@ -276,22 +276,6 @@
                     dragged = { type: 'entity', id: input.value, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, offsetX: event.clientX - card.getBoundingClientRect().left, offsetY: event.clientY - card.getBoundingClientRect().top };
                 });
                 card.addEventListener('pointerup', (event) => {
-                    if (linking?.pointerId === event.pointerId) {
-                        const connection = linking;
-                        linking = null;
-                        const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-card-id]');
-                        if (target && target.dataset.cardId !== connection.from) {
-                            links.set(connection.id, { from: connection.from, to: target.dataset.cardId });
-                            syncEndpoints(connection.id);
-                            status.textContent = 'Garis dibuat. Atur kardinalitas relasi.';
-                            connectionHint.textContent = 'Tersambung. Pilih kardinalitas.';
-                            renderDiagram();
-                            scheduleDraftSave();
-                        } else {
-                            status.textContent = 'Lepas garis di atas entity tujuan yang berbeda.';
-                        }
-                        return;
-                    }
                     if (!dragged || dragged.pointerId !== event.pointerId) return;
                     const movement = Math.hypot(event.clientX - dragged.startX, event.clientY - dragged.startY);
                     const completed = dragged;
@@ -309,25 +293,29 @@
                 });
                 card.addEventListener('pointercancel', () => { dragged = null; renderDiagram(); });
                 card.addEventListener('pointermove', (event) => {
-                    if (!dragged || dragged.pointerId !== event.pointerId || dragged.type !== 'relation') return;
-                    if (Math.hypot(event.clientX - dragged.startX, event.clientY - dragged.startY) < 5) return;
-                    const from = canvas.querySelector(`[data-card-id="${dragged.from}"]`).getBoundingClientRect();
+                    if (!linking || linking.pointerId !== event.pointerId) return;
+                    const from = canvas.querySelector(`[data-card-id="${linking.from}"]`);
+                    if (!from) return;
+                    const fromRect = from.getBoundingClientRect();
                     const rect = canvas.getBoundingClientRect();
                     lines.setAttribute('viewBox', `0 0 ${canvas.clientWidth} ${canvas.clientHeight}`);
-                    lines.replaceChildren();
-                    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-                    line.setAttribute('x1', from.left - rect.left + from.width / 2);
-                    line.setAttribute('y1', from.top - rect.top + from.height / 2);
-                    line.setAttribute('x2', event.clientX - rect.left);
-                    line.setAttribute('y2', event.clientY - rect.top);
-                    line.setAttribute('stroke', '#4f46e5'); line.setAttribute('stroke-width', '3'); line.setAttribute('stroke-dasharray', '7 5');
-                    lines.append(line);
+                    const preview = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    preview.dataset.preview = 'true';
+                    preview.setAttribute('x1', fromRect.left - rect.left + fromRect.width / 2);
+                    preview.setAttribute('y1', fromRect.top - rect.top + fromRect.height / 2);
+                    preview.setAttribute('x2', event.clientX - rect.left);
+                    preview.setAttribute('y2', event.clientY - rect.top);
+                    preview.setAttribute('stroke', '#4f46e5');
+                    preview.setAttribute('stroke-width', '3');
+                    preview.setAttribute('stroke-dasharray', '7 5');
+                    lines.querySelector('[data-preview]')?.remove();
+                    lines.append(preview);
                 });
                 canvas.append(card);
                 positions.set(input.value, positions.get(input.value) ?? { x: 24 + (selected.indexOf(input) % 3) * 220, y: 48 + Math.floor(selected.indexOf(input) / 3) * 200 });
             });
 
-            relationInputs.filter((input) => links.has(input.value)).forEach((input) => {
+            relationInputs.filter((input) => input.checked && links.has(input.value)).forEach((input) => {
                 const select = document.querySelector(`[data-cardinality-for="${input.value}"]`);
                 const endpoints = links.get(input.value);
                 if (!endpoints || !selectedIds.has(endpoints.from) || !selectedIds.has(endpoints.to)) return;
@@ -424,7 +412,49 @@
         }));
         entityInputs.forEach((input) => input.addEventListener('change', scheduleDraftSave));
         relationInputs.forEach((input) => input.addEventListener('change', scheduleDraftSave));
-        canvas.addEventListener('pointerup', scheduleDraftSave);
+        canvas.addEventListener('pointermove', (event) => {
+            if (!linking || linking.pointerId !== event.pointerId) return;
+            const from = canvas.querySelector(`[data-card-id="${linking.from}"]`);
+            if (!from) return;
+            const fromRect = from.getBoundingClientRect();
+            const rect = canvas.getBoundingClientRect();
+            lines.setAttribute('viewBox', `0 0 ${canvas.clientWidth} ${canvas.clientHeight}`);
+            let preview = lines.querySelector('[data-preview]');
+            if (!preview) {
+                preview = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                preview.dataset.preview = 'true';
+                preview.setAttribute('stroke', '#4f46e5');
+                preview.setAttribute('stroke-width', '3');
+                preview.setAttribute('stroke-dasharray', '7 5');
+                lines.append(preview);
+            }
+            preview.setAttribute('x1', fromRect.left - rect.left + fromRect.width / 2);
+            preview.setAttribute('y1', fromRect.top - rect.top + fromRect.height / 2);
+            preview.setAttribute('x2', event.clientX - rect.left);
+            preview.setAttribute('y2', event.clientY - rect.top);
+        });
+        canvas.addEventListener('pointerup', (event) => {
+            if (linking?.pointerId === event.pointerId) {
+                const connection = linking;
+                linking = null;
+                const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-card-id]');
+                if (target && target.dataset.cardId !== connection.from) {
+                    links.set(connection.id, { from: connection.from, to: target.dataset.cardId });
+                    syncEndpoints(connection.id);
+                    status.textContent = 'Garis dibuat. Atur kardinalitas relasi.';
+                    connectionHint.textContent = 'Tersambung. Pilih kardinalitas.';
+                    renderDiagram();
+                } else {
+                    lines.querySelector('[data-preview]')?.remove();
+                    status.textContent = 'Lepas garis di atas entity tujuan yang berbeda.';
+                }
+            }
+            scheduleDraftSave();
+        });
+        canvas.addEventListener('pointercancel', (event) => {
+            if (linking?.pointerId === event.pointerId) linking = null;
+            lines.querySelector('[data-preview]')?.remove();
+        });
         canvas.addEventListener('click', (event) => {
             if (event.target.closest('[data-link-id]')) scheduleDraftSave();
         });
