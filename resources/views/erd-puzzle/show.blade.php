@@ -176,6 +176,8 @@
         const positions = new Map();
         const links = new Map();
         let dragged = null;
+        let activeRelationId = null;
+        let linking = null;
         const draftKey = `erd-puzzle:${@json(auth()->id())}:{{ $puzzle->id }}`;
         const attemptCompleted = @json((bool) session('result'));
         let draftTimer = null;
@@ -264,13 +266,32 @@
                     if (event.pointerType === 'mouse' && event.button !== 0) return;
                     if (event.target.closest('button')) return;
                     event.preventDefault();
-                    card.setPointerCapture(event.pointerId);
                     const activeRelation = relationInputs.find((relation) => relation.checked);
-                    dragged = activeRelation
-                        ? { type: 'relation', id: activeRelation.value, from: input.value, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY }
-                        : { type: 'entity', id: input.value, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, offsetX: event.clientX - card.getBoundingClientRect().left, offsetY: event.clientY - card.getBoundingClientRect().top };
+                    if (activeRelation) {
+                        linking = { id: activeRelation.value, from: input.value, pointerId: event.pointerId };
+                        status.textContent = `Tarik garis dari ${input.dataset.entityName} ke entity tujuan.`;
+                        return;
+                    }
+                    card.setPointerCapture(event.pointerId);
+                    dragged = { type: 'entity', id: input.value, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, offsetX: event.clientX - card.getBoundingClientRect().left, offsetY: event.clientY - card.getBoundingClientRect().top };
                 });
                 card.addEventListener('pointerup', (event) => {
+                    if (linking?.pointerId === event.pointerId) {
+                        const connection = linking;
+                        linking = null;
+                        const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-card-id]');
+                        if (target && target.dataset.cardId !== connection.from) {
+                            links.set(connection.id, { from: connection.from, to: target.dataset.cardId });
+                            syncEndpoints(connection.id);
+                            status.textContent = 'Garis dibuat. Atur kardinalitas relasi.';
+                            connectionHint.textContent = 'Tersambung. Pilih kardinalitas.';
+                            renderDiagram();
+                            scheduleDraftSave();
+                        } else {
+                            status.textContent = 'Lepas garis di atas entity tujuan yang berbeda.';
+                        }
+                        return;
+                    }
                     if (!dragged || dragged.pointerId !== event.pointerId) return;
                     const movement = Math.hypot(event.clientX - dragged.startX, event.clientY - dragged.startY);
                     const completed = dragged;
@@ -280,19 +301,8 @@
                         input.dispatchEvent(new Event('change'));
                         return;
                     }
-                    const connection = completed.type === 'relation' ? completed : null;
                     dragged = null;
-                    if (connection && movement >= 5) {
-                        const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-card-id]');
-                        if (target && target.dataset.cardId !== connection.from) {
-                            links.set(connection.id, { from: connection.from, to: target.dataset.cardId });
-                            syncEndpoints(connection.id);
-                            status.textContent = 'Garis dibuat. Atur kardinalitas relasi.';
-                            connectionHint.textContent = 'Tersambung. Pilih kardinalitas.';
-                        } else {
-                            status.textContent = 'Lepas garis di atas entity tujuan.';
-                        }
-                    } else if (!connection && movement >= 8) {
+                    if (movement >= 8) {
                         positions.set(input.value, { x: Math.max(0, event.clientX - canvas.getBoundingClientRect().left - completed.offsetX), y: Math.max(0, event.clientY - canvas.getBoundingClientRect().top - completed.offsetY) });
                     }
                     renderDiagram();

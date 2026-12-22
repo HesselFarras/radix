@@ -25,6 +25,10 @@
       "dest": "/public/build/$1"
     },
     {
+      "src": "/vendor/(.*)",
+      "dest": "/public/vendor/$1"
+    },
+    {
       "src": "/storage/(.*)",
       "dest": "/public/storage/$1"
     },

@@ -1,6 +1,6 @@
 import initSqlJs from 'sql.js';
 
-const sqlWasmUrl = new URL('/vendor/sql-wasm-browser.wasm', window.location.origin).href;
+const sqlWasmUrl = new URL('/build/assets/sql-wasm-browser.wasm', window.location.origin).href;
 window.RadixSQL = initSqlJs({ locateFile: () => sqlWasmUrl }).catch((error) => {
     console.error('SQL.js gagal dimuat:', error);
     return null;
