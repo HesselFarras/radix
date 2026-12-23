@@ -345,7 +345,7 @@ M6 ERD Puzzle
 M7 Badge, leaderboard, profile, certificate
 M8 Admin CRUD
 M9 PWA cache, IndexedDB, offline queue
-M10 Radi, settings, accessibility audit
+M10 Chibix, settings, accessibility audit
 M11 Feature/unit/manual tests
 M12 Deployment dan laporan
 ```

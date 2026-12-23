@@ -23,7 +23,7 @@
             @if($currentModule && $currentModule->topics->first())<a href="{{ route('topics.show',$currentModule->topics->first()) }}" class="mt-5 inline-flex items-center gap-2 rounded-full bg-[#69FAD8] px-6 py-3 text-sm font-bold text-[#000D25]">Lanjutkan: {{ $currentModule->topics->first()->title }} →</a>@endif
             <p class="mt-1.5 flex items-center gap-1 pl-1 text-xs text-[#ECF4FF]/75">◷ Estimasi {{ $nextTopic?->estimated_minutes ?? 6 }} menit baca</p>
         </div>
-        <div class="flex shrink-0 flex-col items-center lg:pr-2"><div class="mb-3 max-w-[210px] rounded-2xl border border-[#C4C6CF]/30 bg-white px-4 py-2.5 text-center text-xs font-semibold leading-4 text-[#031D30] shadow-sm">Semangat! Join adalah kunci SQL.</div><img class="h-40 w-40 object-contain sm:h-[180px] sm:w-[190px]" src="{{ asset('images/assets/avatar.png') }}" alt="Radi"></div>
+        <div class="flex shrink-0 flex-col items-center lg:pr-2"><div class="mb-3 max-w-[210px] rounded-2xl border border-[#C4C6CF]/30 bg-white px-4 py-2.5 text-center text-xs font-semibold leading-4 text-[#031D30] shadow-sm">Semangat! Join adalah kunci SQL.</div><img class="h-40 w-40 object-contain sm:h-[180px] sm:w-[190px]" src="{{ asset('images/assets/avatar.png') }}" alt="Chibix"></div>
     </div>
 </article>
 <article class="flex min-h-[311px] flex-col justify-between rounded-[20px] border border-[#C4C6CF]/40 bg-white p-6 shadow-sm sm:p-7">

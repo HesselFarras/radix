@@ -18,7 +18,7 @@ class OnboardingController extends Controller
             'label' => 'Peta Modul',
             'title' => 'Peta Modul',
             'message' => 'Ini jalur belajarmu. Selesaikan modul secara berurutan, modul berikutnya terbuka setelah modul sebelumnya selesai.',
-            'bubble' => 'Halo! Aku Radi, pemandu Radix. Di sini kamu belajar Basis Data dari konsep dasar sampai membuat query SQL sendiri. Yuk kenalan dulu, cuma butuh 1 menit.',
+            'bubble' => 'Halo! Aku Chibix, pemandu Radix. Di sini kamu belajar Basis Data dari konsep dasar sampai membuat query SQL sendiri. Yuk kenalan dulu, cuma butuh 1 menit.',
         ],
         [
             'key' => 'reader',
